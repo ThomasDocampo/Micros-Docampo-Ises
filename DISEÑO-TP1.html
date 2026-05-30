@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TP I — Sistema de Operaciones para Micros</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --accent: #6c8ef5;
+      --accent2: #a78bfa;
+      --green: #34d399;
+      --teal: #2dd4bf;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --border: #2d3348;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 24px; height: 56px; z-index: 100; flex-wrap: wrap;
+    }
+    nav .brand { font-weight: 700; color: var(--accent); font-size: 15px; margin-right: 12px; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 6px; transition: all 0.15s; }
+    nav a:hover { color: var(--text); background: var(--surface2); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 80px 24px 60px; }
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #22263a 100%);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 40px; margin-bottom: 40px; text-align: center;
+    }
+    .hero h1 { font-size: 28px; color: var(--accent); margin-bottom: 8px; }
+    .hero p { color: var(--muted); font-size: 15px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin: 4px; }
+    .badge-blue   { background: #1e3a8a; color: #93c5fd; }
+    .badge-purple { background: #3b1a6e; color: #c4b5fd; }
+    .badge-green  { background: #064e3b; color: #6ee7b7; }
+    .badge-teal   { background: #0d3330; color: #5eead4; }
+    section { margin-bottom: 48px; }
+    h2 { font-size: 20px; color: var(--accent); margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+    h2 .icon { font-size: 18px; }
+    h3 { font-size: 15px; color: var(--accent2); margin-bottom: 8px; margin-top: 16px; }
+    p { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+    code { font-family: 'JetBrains Mono', 'Fira Code', monospace; background: var(--surface2); color: #93c5fd; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .diagram-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; overflow-x: auto; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .card-icon { font-size: 20px; }
+    .card-title { font-weight: 700; font-size: 15px; }
+    .card-pkg { font-size: 11px; color: var(--muted); }
+    .card ul { list-style: none; }
+    .card ul li { font-size: 13px; color: var(--muted); padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 6px; }
+    .card ul li:last-child { border-bottom: none; }
+    .card ul li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+    .alert { border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; border-left: 4px solid; font-size: 14px; }
+    .alert-yellow { background: #1a1500; border-color: var(--yellow); color: #fef08a; }
+    .alert-blue   { background: #0a1628; border-color: var(--accent); color: #93c5fd; }
+    .alert-red    { background: #1a0a0a; border-color: var(--red); color: #fca5a5; }
+    .alert-green  { background: #052e16; border-color: var(--green); color: #86efac; }
+    .alert-teal   { background: #0a1f1e; border-color: var(--teal); color: #99f6e4; }
+    .alert strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .phase { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+    .phase-header { padding: 14px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+    .phase-header:hover { background: var(--surface2); }
+    .phase-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .phase-title { font-weight: 600; font-size: 15px; flex: 1; }
+    .phase-progress { font-size: 12px; color: var(--muted); }
+    .phase-body { padding: 0 20px 16px; display: none; }
+    .phase-body.open { display: block; }
+    .task { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .task:last-child { border-bottom: none; }
+    .task input[type=checkbox] { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; accent-color: var(--green); flex-shrink: 0; }
+    .task label { font-size: 13px; color: var(--muted); cursor: pointer; }
+    .task label.done { text-decoration: line-through; color: #4a5568; }
+    .task-hint { font-size: 11px; color: #4a5568; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: var(--surface2); color: var(--accent); padding: 10px 14px; text-align: left; font-size: 12px; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    tr:hover td { background: var(--surface2); }
+    .mapping { background: var(--surface2); border-radius: var(--radius); padding: 20px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #93c5fd; line-height: 2; }
+    .mapping .comment { color: #4a5568; }
+    .mapping .kw { color: var(--accent2); }
+    .mapping .str { color: var(--green); }
+    .mapping .gen { color: var(--teal); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">TP I — Micros</span>
+  <a href="#diagrama">Diagrama</a>
+  <a href="#clases">Clases</a>
+  <a href="#consideraciones">Consideraciones</a>
+  <a href="#mapeo">Mapeo ADT</a>
+  <a href="#roadmap">Roadmap</a>
+  <a href="#tests">Tests</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <h1>TP I — Sistema de Operaciones para Micros</h1>
+    <p>Algoritmos II / Programación II · UADE · 1er Cuatrimestre 2026</p>
+    <br>
+    <span class="badge badge-blue">Java</span>
+    <span class="badge badge-purple">Sin librerías externas</span>
+    <span class="badge badge-green">5 módulos</span>
+    <span class="badge badge-teal">Estructuras genéricas &lt;T&gt;</span>
+    <span class="badge badge-blue">10 terminales · 15 micros · 20 viajes</span>
+  </div>
+
+  <!-- DIAGRAMA -->
+  <section id="diagrama">
+    <h2><span class="icon">🗂</span> Diagrama de Clases</h2>
+    <div class="diagram-box">
+      <div id="uml-canvas"></div>
+    </div>
+  </section>
+
+  <!-- CLASES -->
+  <section id="clases">
+    <h2><span class="icon">📦</span> Descripción de cada clase</h2>
+
+    <h3>Modelo de dominio — <code>ResolucionMicros.ClasesBase</code></h3>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🏛</span>
+          <div><div class="card-title">Terminal</div><div class="card-pkg">ResolucionMicros.ClasesBase</div></div>
+        </div>
+        <ul>
+          <li>Tiene <code>id</code>, <code>codigo</code> (ej. "BUE") y <code>descripcion</code></li>
+          <li>El id se usa como clave cuando se trabaja con estructuras int-based; como objeto completo cuando se usan las genéricas</li>
+          <li>Debe sobreescribir <code>equals()</code> basado en <code>id</code> para el <code>GenericGraphADT&lt;Terminal&gt;</code></li>
+          <li>POJO puro: getters, setters, constructor y <code>getTerminalString()</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🚌</span>
+          <div><div class="card-title">Micro <em style="font-size:11px;color:var(--accent2)">(abstract)</em></div><div class="card-pkg">ResolucionMicros.ClasesBase</div></div>
+        </div>
+        <ul>
+          <li>Clase abstracta con <code>id</code>, <code>patente</code>, <code>disponible</code> y método abstracto <code>getTipo()</code></li>
+          <li>Tres subclases concretas: <code>MicroEjecutivo</code>, <code>MicroSemiCama</code>, <code>MicroCama</code></li>
+          <li>Requiere <code>equals()</code> basado en <code>id</code> para el diccionario genérico</li>
+          <li><code>getMicroString()</code> devuelve <code>patente (tipo)</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🗓</span>
+          <div><div class="card-title">Viaje</div><div class="card-pkg">ResolucionMicros.ClasesBase</div></div>
+        </div>
+        <ul>
+          <li>Tiene <code>id</code>, <code>origenId</code>, <code>destinoId</code>, <code>microId</code>, <code>fecha</code>, <code>prioridad</code></li>
+          <li>En la versión genérica, se almacena <strong>directamente</strong> en el <code>GenericPriorityQueueADT&lt;Viaje&gt;</code></li>
+          <li><code>setPrioridad()</code> y <code>setFecha()</code> necesarios para reprogramación</li>
+          <li><code>ViajeEnString()</code> devuelve resumen formateado</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <h3 style="margin-top:24px">Estructuras Genéricas — <code>structure.generic</code></h3>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔷</span>
+          <div><div class="card-title">GenericSetADT&lt;T&gt;</div><div class="card-pkg">structure.generic · interface + DynamicGenericSetADT</div></div>
+        </div>
+        <ul>
+          <li><code>exist(T)</code>, <code>add(T)</code>, <code>remove(T)</code>, <code>choose(): T</code>, <code>isEmpty()</code></li>
+          <li>Usa <code>equals()</code> para comparar elementos</li>
+          <li>Implementado con lista enlazada + <code>Random</code> para <code>choose()</code></li>
+          <li>Usado internamente por los otros ADTs genéricos para <code>getKeys()</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⚡</span>
+          <div><div class="card-title">GenericPriorityQueueADT&lt;T&gt;</div><div class="card-pkg">structure.generic · interface + DynamicGenericPriorityQueueADT</div></div>
+        </div>
+        <ul>
+          <li><code>add(T, int priority)</code>, <code>getElement(): T</code>, <code>getPriority(): int</code>, <code>remove()</code></li>
+          <li>Lista enlazada ordenada ascendente: menor número = mayor urgencia</li>
+          <li>Reemplaza <code>PriorityQueueADT</code> permitiendo almacenar <code>Viaje</code> directamente</li>
+          <li>Elimina el array paralelo <code>Viaje[]</code> de <code>GestorViajes</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📖</span>
+          <div><div class="card-title">GenericSimpleDictionaryADT&lt;K,V&gt;</div><div class="card-pkg">structure.generic · interface + DynamicGenericSimpleDictionaryADT</div></div>
+        </div>
+        <ul>
+          <li><code>add(K, V)</code>, <code>get(K): V</code>, <code>remove(K)</code>, <code>getKeys(): GenericSetADT&lt;K&gt;</code></li>
+          <li>Si la clave existe, pisa el valor (igual que el original)</li>
+          <li><code>get()</code> retorna <code>null</code> si la clave no existe (no lanza excepción)</li>
+          <li>Usado para <code>Map&lt;Integer, Boolean&gt;</code> de disponibilidad de micros</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📚</span>
+          <div><div class="card-title">GenericMultipleDictionaryADT&lt;K,V&gt;</div><div class="card-pkg">structure.generic · interface + DynamicGenericMultipleDictionaryADT</div></div>
+        </div>
+        <ul>
+          <li><code>add(K, V)</code>, <code>get(K): List&lt;V&gt;</code>, <code>remove(K)</code>, <code>remove(K,V)</code></li>
+          <li><code>get()</code> retorna <code>ArrayList</code> vacío si la clave no existe (sin excepción)</li>
+          <li>Internamente usa lista enlazada de <code>EntryNode</code> con lista de <code>ValueNode</code></li>
+          <li>Reemplaza <code>StaticMultipleDictionaryADT</code> para asignaciones micro→viajes</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🗺</span>
+          <div><div class="card-title">GenericGraphADT&lt;T&gt;</div><div class="card-pkg">structure.generic · interface + DynamicGenericGraphADT</div></div>
+        </div>
+        <ul>
+          <li><code>addVertex(T)</code>, <code>addEdge(T,T,int)</code>, <code>existsEdge(T,T): bool</code>, <code>edgeWeight(T,T): int</code></li>
+          <li>Vértices y aristas comparados con <code>.equals()</code> — <strong>requiere override en T</strong></li>
+          <li>Implementado con lista de <code>VertexNode</code>, cada uno con lista de <code>EdgeNode</code></li>
+          <li>Permite usar <code>Terminal</code> directamente como vértice del grafo</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <h3 style="margin-top:24px">Módulos — <code>ResolucionMicros.Modulos</code></h3>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🗺</span>
+          <div><div class="card-title">GestorRutas</div><div class="card-pkg">ResolucionMicros.Modulos · Módulo 1</div></div>
+        </div>
+        <ul>
+          <li>Usa <code>GenericGraphADT&lt;Terminal&gt;</code> — terminales como vértices, distancias como peso</li>
+          <li><code>agregarTerminal(id, codigo, desc)</code>: crea <code>Terminal</code> + <code>addVertex(terminal)</code></li>
+          <li><code>buscarRutas(o,d,max)</code>: DFS con <code>GenericSetADT&lt;Terminal&gt;</code> de visitados y backtracking</li>
+          <li>Expone <code>getGrafo()</code> para que <code>GestorConexiones</code> comparta el mismo grafo</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🚗</span>
+          <div><div class="card-title">GestorFlota</div><div class="card-pkg">ResolucionMicros.Modulos · Módulo 2</div></div>
+        </div>
+        <ul>
+          <li>Usa <code>GenericMultipleDictionaryADT&lt;Integer,Integer&gt;</code> para micro→viajes asignados</li>
+          <li>Usa <code>GenericSimpleDictionaryADT&lt;Integer,Boolean&gt;</code> para disponibilidad</li>
+          <li><code>getAsignaciones(microId)</code> retorna <code>List&lt;Integer&gt;</code> (vacía si no hay)</li>
+          <li><code>microsConMasAsignaciones()</code>: itera micros, compara <code>list.size()</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⚡</span>
+          <div><div class="card-title">GestorViajes</div><div class="card-pkg">ResolucionMicros.Modulos · Módulo 3</div></div>
+        </div>
+        <ul>
+          <li>Usa <code>GenericPriorityQueueADT&lt;Viaje&gt;</code> — almacena el objeto <code>Viaje</code> directamente</li>
+          <li><code>procesarSiguiente()</code>: <code>getElement()</code> devuelve el <code>Viaje</code> directamente sin lookup de array</li>
+          <li><code>modificarPrioridad()</code>: reconstruye la cola completa (no hay updatePriority)</li>
+          <li>Mantiene <code>Viaje[]</code> solo como índice para búsqueda por id</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🔍</span>
+          <div><div class="card-title">GestorConexiones</div><div class="card-pkg">ResolucionMicros.Modulos · Módulo 4</div></div>
+        </div>
+        <ul>
+          <li>Recibe <code>GestorRutas</code> en el constructor — comparte el mismo grafo</li>
+          <li><code>contarSalidas(id)</code> y <code>contarLlegadas(id)</code>: itera terminales con <code>existsEdge()</code></li>
+          <li><code>terminalMasSalidas()</code>, <code>terminalMasLlegadas()</code>, <code>terminalMasConexiones()</code></li>
+          <li>No duplica datos: todo pasa por referencia a <code>GestorRutas</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📊</span>
+          <div><div class="card-title">Simulador</div><div class="card-pkg">ResolucionMicros.Modulos · Módulo 5</div></div>
+        </div>
+        <ul>
+          <li>Coordinador central: recibe los 4 gestores en constructor</li>
+          <li><code>reporteUtilizacionPromedio()</code>: total asignaciones ÷ total micros</li>
+          <li><code>reporteRutasUsadas()</code>: contar pares origen-destino en viajes</li>
+          <li>Delega operaciones a cada gestor especializado</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🏗</span>
+          <div><div class="card-title">SistemaTransporte</div><div class="card-pkg">ResolucionMicros · Fachada</div></div>
+        </div>
+        <ul>
+          <li>Punto de entrada: instancia y conecta todos los módulos</li>
+          <li>Crea <code>GestorRutas</code> primero, luego pasa referencia a <code>GestorConexiones</code></li>
+          <li><code>inicializar()</code>: carga 10 terminales, 15 micros, 20 viajes</li>
+          <li>El grafo se comparte — no se duplica ni se sincroniza</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CONSIDERACIONES -->
+  <section id="consideraciones">
+    <h2><span class="icon">⚠️</span> Cosas a tener en cuenta</h2>
+
+    <div class="alert alert-teal">
+      <strong>🔷 Las estructuras genéricas usan <code>.equals()</code> para comparar</strong>
+      <code>GenericGraphADT&lt;Terminal&gt;</code>, <code>GenericSetADT&lt;Terminal&gt;</code> y los diccionarios genéricos comparan
+      elementos con <code>.equals()</code>. Sin override, Java usa referencia de objeto (<code>==</code>) — dos objetos
+      <code>Terminal</code> con el mismo <code>id</code> serían "distintos". Hay que sobreescribir
+      <code>equals()</code> en <code>Terminal</code> y <code>Micro</code> basándose en el <code>id</code>.
+    </div>
+
+    <div class="alert alert-yellow">
+      <strong>⚠️ int-based vs genéricos — dos capas coexisten</strong>
+      Las implementaciones originales (<code>DynamicGraphADT</code>, <code>StaticMultipleDictionaryADT</code>, etc.) siguen existiendo
+      y se usan en los módulos actuales. Las versiones genéricas en <code>structure.generic</code> son la nueva capa
+      que se usará tras el refactor. Ambas capas son válidas; no mezclar en el mismo módulo.
+    </div>
+
+    <div class="alert alert-blue">
+      <strong>💡 <code>GenericMultipleDictionaryADT.get()</code> devuelve <code>List&lt;V&gt;</code></strong>
+      A diferencia del original que devuelve <code>int[]</code>, la versión genérica devuelve
+      <code>java.util.List&lt;V&gt;</code> (un <code>ArrayList</code> de copia defensiva).
+      Retorna lista vacía si la clave no existe — sin excepción. Usá <code>.size()</code> en lugar de <code>.length</code>.
+    </div>
+
+    <div class="alert alert-red">
+      <strong>🔴 No hay <code>updatePriority()</code> en ninguna versión de PriorityQueueADT</strong>
+      Tanto la versión int-based como <code>GenericPriorityQueueADT&lt;T&gt;</code> requieren reconstruir
+      la cola completa para cambiar prioridad. En <code>GestorViajes.modificarPrioridad()</code>: vaciá la cola
+      en una auxiliar, re-insertá con la nueva prioridad el viaje buscado, asigná la nueva cola.
+    </div>
+
+    <div class="alert alert-green">
+      <strong>✅ GestorConexiones recibe GestorRutas, no el grafo directamente</strong>
+      <code>GestorConexiones</code> recibe el <code>GestorRutas</code> completo en el constructor y llama a
+      <code>gestorRutas.getGrafo()</code> y <code>gestorRutas.getTerminales()</code>. Esto garantiza
+      que siempre trabaje con el grafo actualizado sin necesidad de sincronización.
+    </div>
+
+    <div class="alert alert-blue">
+      <strong>💡 Prioridad: número más bajo = más urgente</strong>
+      <code>DynamicGenericPriorityQueueADT</code> inserta en orden ascendente: <code>priority &lt; first.priority</code> → va al frente.
+      Usá 1 = máxima urgencia, 5 = mínima. La lógica de inserción es la misma que en la versión int-based.
+    </div>
+
+    <div class="alert alert-red">
+      <strong>🔴 En la defensa van a preguntar por qué usás genéricos</strong>
+      Justificación: las estructuras genéricas eliminan la indirección de los arrays paralelos (ya no necesitás
+      <code>viajes[id]</code> para recuperar el objeto). El tipo de la colección documenta su contenido.
+      La justificación técnica es type-safety y eliminación de casting.
+    </div>
+  </section>
+
+  <!-- MAPEO ADT -->
+  <section id="mapeo">
+    <h2><span class="icon">🔗</span> Mapeo: Negocio → ADT Genérico</h2>
+
+    <div class="mapping">
+      <span class="comment">// ─── TERMINALES → GRAFO GENÉRICO ──────────────────────────────────────</span><br>
+      <span class="gen">GenericGraphADT</span>&lt;Terminal&gt; grafo = <span class="kw">new</span> <span class="gen">DynamicGenericGraphADT</span>&lt;&gt;();<br>
+      Terminal bue = <span class="kw">new</span> Terminal(<span class="str">0</span>, <span class="str">"BUE"</span>, <span class="str">"Retiro"</span>);<br>
+      Terminal cor = <span class="kw">new</span> Terminal(<span class="str">1</span>, <span class="str">"COR"</span>, <span class="str">"Córdoba"</span>);<br>
+      grafo.addVertex(bue);<br>
+      grafo.addVertex(cor);<br>
+      grafo.addEdge(bue, cor, <span class="str">700</span>);  <span class="comment">// BUE → COR, 700 km</span><br>
+      <span class="kw">boolean</span> existe = grafo.existsEdge(bue, cor);  <span class="comment">// → true</span><br>
+      <br>
+      <span class="comment">// ─── DISPONIBILIDAD → DICCIONARIO SIMPLE GENÉRICO ─────────────────────</span><br>
+      <span class="gen">GenericSimpleDictionaryADT</span>&lt;Integer, Boolean&gt; disp = <span class="kw">new</span> <span class="gen">DynamicGenericSimpleDictionaryADT</span>&lt;&gt;();<br>
+      disp.add(<span class="str">0</span>, <span class="str">true</span>);   <span class="comment">// Micro ID=0 disponible</span><br>
+      disp.add(<span class="str">0</span>, <span class="str">false</span>);  <span class="comment">// Pisa: no disponible</span><br>
+      <span class="kw">boolean</span> disponible = disp.get(<span class="str">0</span>);  <span class="comment">// → false</span><br>
+      <br>
+      <span class="comment">// ─── ASIGNACIONES → DICCIONARIO MÚLTIPLE GENÉRICO ─────────────────────</span><br>
+      <span class="gen">GenericMultipleDictionaryADT</span>&lt;Integer, Integer&gt; asig = <span class="kw">new</span> <span class="gen">DynamicGenericMultipleDictionaryADT</span>&lt;&gt;();<br>
+      asig.add(<span class="str">0</span>, <span class="str">3</span>);  <span class="comment">// Micro ID=0 asignado a Viaje ID=3</span><br>
+      asig.add(<span class="str">0</span>, <span class="str">7</span>);  <span class="comment">// Micro ID=0 también asignado a Viaje ID=7</span><br>
+      List&lt;Integer&gt; viajes = asig.get(<span class="str">0</span>);  <span class="comment">// → [7, 3] (orden de inserción invertido)</span><br>
+      <span class="kw">int</span> cantAsig = viajes.size();  <span class="comment">// → 2  (antes: int[].length)</span><br>
+      <br>
+      <span class="comment">// ─── VIAJES → COLA CON PRIORIDAD GENÉRICA ─────────────────────────────</span><br>
+      <span class="gen">GenericPriorityQueueADT</span>&lt;Viaje&gt; cola = <span class="kw">new</span> <span class="gen">DynamicGenericPriorityQueueADT</span>&lt;&gt;();<br>
+      cola.add(viaje1, <span class="str">1</span>);  <span class="comment">// prioridad 1 = urgente</span><br>
+      cola.add(viaje2, <span class="str">3</span>);<br>
+      Viaje siguiente = cola.getElement();  <span class="comment">// → viaje1 (sin lookup de array)</span><br>
+      <span class="kw">int</span> prio = cola.getPriority();  <span class="comment">// → 1</span>
+    </div>
+
+    <br>
+    <table>
+      <thead>
+        <tr>
+          <th>Necesidad del negocio</th>
+          <th>Estructura genérica</th>
+          <th>Tipo concreto usado</th>
+          <th>Ventaja sobre int-based</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Terminales y rutas</td>
+          <td><code>GenericGraphADT&lt;Terminal&gt;</code></td>
+          <td><code>DynamicGenericGraphADT&lt;Terminal&gt;</code></td>
+          <td>Vértices son objetos <code>Terminal</code>, no IDs; no hay array paralelo</td>
+        </tr>
+        <tr>
+          <td>Disponibilidad de micros</td>
+          <td><code>GenericSimpleDictionaryADT&lt;Integer,Boolean&gt;</code></td>
+          <td><code>DynamicGenericSimpleDictionaryADT&lt;&gt;</code></td>
+          <td>Tipo de valor es <code>Boolean</code> explícito, no 0/1 int</td>
+        </tr>
+        <tr>
+          <td>Micro → múltiples viajes</td>
+          <td><code>GenericMultipleDictionaryADT&lt;Integer,Integer&gt;</code></td>
+          <td><code>DynamicGenericMultipleDictionaryADT&lt;&gt;</code></td>
+          <td><code>get()</code> devuelve <code>List</code> en lugar de <code>int[]</code>; sin excepción si no existe</td>
+        </tr>
+        <tr>
+          <td>Viajes por prioridad</td>
+          <td><code>GenericPriorityQueueADT&lt;Viaje&gt;</code></td>
+          <td><code>DynamicGenericPriorityQueueADT&lt;Viaje&gt;</code></td>
+          <td><code>getElement()</code> devuelve <code>Viaje</code> directo; no necesita lookup en <code>Viaje[]</code></td>
+        </tr>
+        <tr>
+          <td>Visitados en DFS</td>
+          <td><code>GenericSetADT&lt;Terminal&gt;</code></td>
+          <td><code>DynamicGenericSetADT&lt;Terminal&gt;</code></td>
+          <td>Agrega/remueve terminales directamente, sin convertir a int</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <h2><span class="icon">🗺</span> Roadmap — Tareas de programación</h2>
+    <p>Hacé click en cada fase para expandirla. Los checkboxes se guardan en el navegador.</p>
+    <br>
+
+    <!-- FASE 1 -->
+    <div class="phase" id="ph1">
+      <div class="phase-header" onclick="togglePhase('ph1')">
+        <div class="phase-num" style="background:#1e3a8a;color:#93c5fd">1</div>
+        <span class="phase-title">Fase 1 — Modelo de dominio <code style="font-size:11px">ResolucionMicros.ClasesBase</code></span>
+        <span class="phase-progress" id="prog-ph1"></span>
+      </div>
+      <div class="phase-body" id="body-ph1">
+        <div class="task"><input type="checkbox" id="t1_1" onchange="saveProgress()" checked>
+          <div><label for="t1_1">Crear clase <code>Terminal</code> con id, codigo, descripcion + getters/setters + <code>getTerminalString()</code></label><div class="task-hint">✅ ResolucionMicros/ClasesBase/Terminal.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t1_2" onchange="saveProgress()" checked>
+          <div><label for="t1_2">Crear clase abstracta <code>Micro</code> con id, patente, disponible + método abstracto <code>getTipo()</code></label><div class="task-hint">✅ ResolucionMicros/ClasesBase/Micro.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t1_3" onchange="saveProgress()" checked>
+          <div><label for="t1_3">Crear <code>MicroEjecutivo</code>, <code>MicroSemiCama</code> y <code>MicroCama</code> extendiendo <code>Micro</code></label><div class="task-hint">✅ MicroEjecutivo.java, MicroSemiCama.java, MicroCama.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t1_4" onchange="saveProgress()" checked>
+          <div><label for="t1_4">Crear clase <code>Viaje</code> con id, origenId, destinoId, microId, fecha, prioridad + getters/setters</label><div class="task-hint">✅ ResolucionMicros/ClasesBase/Viaje.java</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 2 -->
+    <div class="phase" id="ph2">
+      <div class="phase-header" onclick="togglePhase('ph2')">
+        <div class="phase-num" style="background:#0d3330;color:#5eead4">2</div>
+        <span class="phase-title">Fase 2 — Estructuras Genéricas <code style="font-size:11px">structure.generic</code></span>
+        <span class="phase-progress" id="prog-ph2"></span>
+      </div>
+      <div class="phase-body" id="body-ph2">
+        <div class="task"><input type="checkbox" id="t2_1" onchange="saveProgress()" checked>
+          <div><label for="t2_1">Crear interfaces <code>GenericSetADT&lt;T&gt;</code>, <code>GenericPriorityQueueADT&lt;T&gt;</code>, <code>GenericSimpleDictionaryADT&lt;K,V&gt;</code>, <code>GenericMultipleDictionaryADT&lt;K,V&gt;</code>, <code>GenericGraphADT&lt;T&gt;</code></label><div class="task-hint">✅ structure/generic/ — 5 interfaces creadas</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t2_2" onchange="saveProgress()" checked>
+          <div><label for="t2_2">Implementar <code>DynamicGenericSetADT&lt;T&gt;</code>: lista enlazada con inner Node, Random para choose()</label><div class="task-hint">✅ structure/generic/DynamicGenericSetADT.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t2_3" onchange="saveProgress()" checked>
+          <div><label for="t2_3">Implementar <code>DynamicGenericPriorityQueueADT&lt;T&gt;</code>: lista ordenada ascendente por priority</label><div class="task-hint">✅ structure/generic/DynamicGenericPriorityQueueADT.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t2_4" onchange="saveProgress()" checked>
+          <div><label for="t2_4">Implementar <code>DynamicGenericSimpleDictionaryADT&lt;K,V&gt;</code>: lista enlazada, pisa si clave existe</label><div class="task-hint">✅ structure/generic/DynamicGenericSimpleDictionaryADT.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t2_5" onchange="saveProgress()" checked>
+          <div><label for="t2_5">Implementar <code>DynamicGenericMultipleDictionaryADT&lt;K,V&gt;</code>: EntryNode + ValueNode interno, get() retorna List</label><div class="task-hint">✅ structure/generic/DynamicGenericMultipleDictionaryADT.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t2_6" onchange="saveProgress()" checked>
+          <div><label for="t2_6">Implementar <code>DynamicGenericGraphADT&lt;T&gt;</code>: VertexNode con lista de EdgeNode, usa equals()</label><div class="task-hint">✅ structure/generic/DynamicGenericGraphADT.java</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 3 -->
+    <div class="phase" id="ph3">
+      <div class="phase-header" onclick="togglePhase('ph3')">
+        <div class="phase-num" style="background:#064e3b;color:#6ee7b7">3</div>
+        <span class="phase-title">Fase 3 — GestorRutas (Módulo 1)</span>
+        <span class="phase-progress" id="prog-ph3"></span>
+      </div>
+      <div class="phase-body" id="body-ph3">
+        <div class="task"><input type="checkbox" id="t3_1" onchange="saveProgress()" checked>
+          <div><label for="t3_1">Crear clase base <code>GestorRutas</code> con <code>DynamicGraphADT</code> + <code>Terminal[]</code></label><div class="task-hint">✅ ResolucionMicros/Modulos/GestorRutas.java — base con int-ADT creada</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t3_2" onchange="saveProgress()">
+          <div><label for="t3_2">Refactorizar a <code>GenericGraphADT&lt;Terminal&gt;</code>: cambiar <code>addVertx(id)</code> por <code>addVertex(terminal)</code></label><div class="task-hint">⏳ Pendiente — Fase 7</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t3_3" onchange="saveProgress()">
+          <div><label for="t3_3">Agregar <code>equals()</code> y <code>hashCode()</code> a <code>Terminal</code> basados en <code>id</code></label><div class="task-hint">Necesario para que el GenericGraph compare correctamente los vértices</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t3_4" onchange="saveProgress()">
+          <div><label for="t3_4">Reemplazar DFS con <code>GenericSetADT&lt;Terminal&gt;</code> de visitados en lugar del int-based</label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 4 -->
+    <div class="phase" id="ph4">
+      <div class="phase-header" onclick="togglePhase('ph4')">
+        <div class="phase-num" style="background:#3b1a6e;color:#c4b5fd">4</div>
+        <span class="phase-title">Fase 4 — GestorFlota (Módulo 2)</span>
+        <span class="phase-progress" id="prog-ph4"></span>
+      </div>
+      <div class="phase-body" id="body-ph4">
+        <div class="task"><input type="checkbox" id="t4_1" onchange="saveProgress()" checked>
+          <div><label for="t4_1">Crear clase base <code>GestorFlota</code> con <code>StaticMultipleDictionaryADT</code> + <code>DynamicSimpleDictionaryADT</code></label><div class="task-hint">✅ ResolucionMicros/Modulos/GestorFlota.java — base con int-ADT creada</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t4_2" onchange="saveProgress()">
+          <div><label for="t4_2">Refactorizar asignaciones a <code>GenericMultipleDictionaryADT&lt;Integer,Integer&gt;</code></label><div class="task-hint">⏳ Pendiente — get() retorna List en lugar de int[]</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t4_3" onchange="saveProgress()">
+          <div><label for="t4_3">Refactorizar disponibilidad a <code>GenericSimpleDictionaryADT&lt;Integer,Boolean&gt;</code></label><div class="task-hint">⏳ Pendiente — reemplaza el 0/1 int por Boolean</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t4_4" onchange="saveProgress()">
+          <div><label for="t4_4">Actualizar <code>microsConMasAsignaciones()</code> para usar <code>list.size()</code> en lugar de <code>int[].length</code></label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 5 -->
+    <div class="phase" id="ph5">
+      <div class="phase-header" onclick="togglePhase('ph5')">
+        <div class="phase-num" style="background:#7c2d12;color:#fdba74">5</div>
+        <span class="phase-title">Fase 5 — GestorViajes (Módulo 3)</span>
+        <span class="phase-progress" id="prog-ph5"></span>
+      </div>
+      <div class="phase-body" id="body-ph5">
+        <div class="task"><input type="checkbox" id="t5_1" onchange="saveProgress()" checked>
+          <div><label for="t5_1">Crear clase base <code>GestorViajes</code> con <code>DynamicPriorityQueueADT</code> + <code>Viaje[]</code></label><div class="task-hint">✅ ResolucionMicros/Modulos/GestorViajes.java — base con int-ADT creada</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t5_2" onchange="saveProgress()">
+          <div><label for="t5_2">Refactorizar a <code>GenericPriorityQueueADT&lt;Viaje&gt;</code>: <code>add(viaje, prio)</code>, <code>getElement()</code> devuelve <code>Viaje</code></label><div class="task-hint">⏳ Pendiente — cola.getElement() ya devuelve Viaje, sin necesidad de array lookup</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t5_3" onchange="saveProgress()">
+          <div><label for="t5_3">Actualizar <code>modificarPrioridad()</code> para reconstruir cola de <code>Viaje</code> objetos</label><div class="task-hint">Mismo algoritmo pero iterando Viaje directamente, sin id lookup</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t5_4" onchange="saveProgress()">
+          <div><label for="t5_4">Decidir si mantener <code>Viaje[]</code> como índice auxiliar o eliminarlo completamente</label><div class="task-hint">getViaje(id) lo necesita si algún módulo busca por id; de lo contrario se puede eliminar</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 6 -->
+    <div class="phase" id="ph6">
+      <div class="phase-header" onclick="togglePhase('ph6')">
+        <div class="phase-num" style="background:#1a3350;color:#7dd3fc">6</div>
+        <span class="phase-title">Fase 6 — GestorConexiones (Módulo 4)</span>
+        <span class="phase-progress" id="prog-ph6"></span>
+      </div>
+      <div class="phase-body" id="body-ph6">
+        <div class="task"><input type="checkbox" id="t6_1" onchange="saveProgress()" checked>
+          <div><label for="t6_1">Crear <code>GestorConexiones</code> que recibe <code>GestorRutas</code> en constructor y usa su grafo</label><div class="task-hint">✅ ResolucionMicros/Modulos/GestorConexiones.java — funcional</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t6_2" onchange="saveProgress()" checked>
+          <div><label for="t6_2">Implementar <code>contarSalidas(id)</code> y <code>contarLlegadas(id)</code>: iterar terminales con <code>existsEdge()</code></label><div class="task-hint">✅ Implementado con int-based GraphADT</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t6_3" onchange="saveProgress()" checked>
+          <div><label for="t6_3">Implementar <code>terminalMasSalidas()</code>, <code>terminalMasLlegadas()</code>, <code>terminalMasConexiones()</code></label><div class="task-hint">✅ Implementado</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t6_4" onchange="saveProgress()">
+          <div><label for="t6_4">Adaptar a <code>GenericGraphADT&lt;Terminal&gt;</code> tras refactor de GestorRutas</label><div class="task-hint">⏳ Pendiente — cambiar existsEdge(id,id) por existsEdge(terminal,terminal)</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 7 -->
+    <div class="phase" id="ph7">
+      <div class="phase-header" onclick="togglePhase('ph7')">
+        <div class="phase-num" style="background:#2d1a00;color:#fcd34d">7</div>
+        <span class="phase-title">Fase 7 — Simulador y Reportes (Módulo 5)</span>
+        <span class="phase-progress" id="prog-ph7"></span>
+      </div>
+      <div class="phase-body" id="body-ph7">
+        <div class="task"><input type="checkbox" id="t7_1" onchange="saveProgress()">
+          <div><label for="t7_1">Crear <code>Simulador</code> que recibe los 4 gestores en constructor</label><div class="task-hint">📁 ResolucionMicros/Modulos/Simulador.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t7_2" onchange="saveProgress()">
+          <div><label for="t7_2">Implementar <code>reporteUtilizacionPromedio()</code>: total asignaciones ÷ total micros</label><div class="task-hint">Iterar keys del MultipleDictionary, sumar list.size() de cada uno</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t7_3" onchange="saveProgress()">
+          <div><label for="t7_3">Implementar <code>reporteRutasUsadas()</code>: contar par origen-destino de cada viaje</label><div class="task-hint">Usar SimpleDictionary con clave compuesta origenId * 1000 + destinoId</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t7_4" onchange="saveProgress()">
+          <div><label for="t7_4">Implementar <code>reporteRutasMenosRecorridas()</code>: aristas del grafo sin viajes asociados</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t7_5" onchange="saveProgress()">
+          <div><label for="t7_5">Delegar <code>agregarNuevoViaje()</code>, <code>agregarNuevoMicro()</code>, <code>agregarNuevaRuta()</code> a cada gestor</label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 8 -->
+    <div class="phase" id="ph8">
+      <div class="phase-header" onclick="togglePhase('ph8')">
+        <div class="phase-num" style="background:#1e3a4a;color:#5eead4">8</div>
+        <span class="phase-title">Fase 8 — SistemaTransporte + Main + Datos iniciales</span>
+        <span class="phase-progress" id="prog-ph8"></span>
+      </div>
+      <div class="phase-body" id="body-ph8">
+        <div class="task"><input type="checkbox" id="t8_1" onchange="saveProgress()">
+          <div><label for="t8_1">Crear <code>SistemaTransporte</code>: instanciar <code>GestorRutas</code> primero, pasarlo a <code>GestorConexiones</code></label><div class="task-hint">📁 ResolucionMicros/SistemaTransporte.java</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t8_2" onchange="saveProgress()">
+          <div><label for="t8_2">Cargar 10 terminales en <code>inicializar()</code>: BUE, COR, ROS, MDZ, SLA, TUC, SFE, NQN, BRC, POS</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t8_3" onchange="saveProgress()">
+          <div><label for="t8_3">Cargar 15 micros: 5 Ejecutivo, 5 Semi-cama, 5 Cama con patentes únicas</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t8_4" onchange="saveProgress()">
+          <div><label for="t8_4">Cargar al menos 15 rutas entre terminales y los 20 viajes con diferentes prioridades</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t8_5" onchange="saveProgress()">
+          <div><label for="t8_5">Crear <code>Main.java</code> con demo de cada módulo o menú interactivo</label><div class="task-hint">📁 ResolucionMicros/Main.java</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASE 9 -->
+    <div class="phase" id="ph9">
+      <div class="phase-header" onclick="togglePhase('ph9')">
+        <div class="phase-num" style="background:#2d1a00;color:#fcd34d">9</div>
+        <span class="phase-title">Fase 9 — Unit Tests (JUnit 5)</span>
+        <span class="phase-progress" id="prog-ph9"></span>
+      </div>
+      <div class="phase-body" id="body-ph9">
+        <div class="task"><input type="checkbox" id="t9_1" onchange="saveProgress()">
+          <div><label for="t9_1">Agregar dependencia JUnit 5 en <code>pom.xml</code></label><div class="task-hint">Ver snippet abajo en sección Tests</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_2" onchange="saveProgress()">
+          <div><label for="t9_2">Test <code>GenericStructureTest</code>: verificar Set, PriorityQueue, SimpleDictionary y MultipleDictionary genéricos</label><div class="task-hint">Probar que equals() funciona, que List se devuelve correctamente, orden de prioridad</div></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_3" onchange="saveProgress()">
+          <div><label for="t9_3">Test <code>GestorRutasTest</code>: agregarTerminal, agregarRuta, existeRuta, ruta duplicada, buscarRutas</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_4" onchange="saveProgress()">
+          <div><label for="t9_4">Test <code>GestorFlotaTest</code>: asignarMicro, disponibilidad, getAsignaciones retorna List, microsConMasAsignaciones</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_5" onchange="saveProgress()">
+          <div><label for="t9_5">Test <code>GestorViajesTest</code>: orden por prioridad correcto, modificarPrioridad reconstruye cola, reprogramar</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_6" onchange="saveProgress()">
+          <div><label for="t9_6">Test <code>GestorConexionesTest</code>: contarSalidas, contarLlegadas, terminalMasConexiones</label></div>
+        </div>
+        <div class="task"><input type="checkbox" id="t9_7" onchange="saveProgress()">
+          <div><label for="t9_7">Test <code>SimuladorTest</code> (integración): carga completa + todos los reportes</label></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- TESTS -->
+  <section id="tests">
+    <h2><span class="icon">🧪</span> Estrategia de Testing</h2>
+
+    <div class="alert alert-blue">
+      <strong>💡 Orden sugerido</strong>
+      Primero testear las estructuras genéricas aisladas (<code>GenericStructureTest</code>),
+      después los módulos uno a uno, y por último el test de integración con <code>SimuladorTest</code>.
+    </div>
+
+    <h3>Dependencia JUnit 5 para <code>pom.xml</code></h3>
+    <div class="mapping">
+      &lt;<span class="kw">dependency</span>&gt;<br>
+      &nbsp;&nbsp;&lt;<span class="kw">groupId</span>&gt;org.junit.jupiter&lt;/<span class="kw">groupId</span>&gt;<br>
+      &nbsp;&nbsp;&lt;<span class="kw">artifactId</span>&gt;junit-jupiter&lt;/<span class="kw">artifactId</span>&gt;<br>
+      &nbsp;&nbsp;&lt;<span class="kw">version</span>&gt;5.10.0&lt;/<span class="kw">version</span>&gt;<br>
+      &nbsp;&nbsp;&lt;<span class="kw">scope</span>&gt;test&lt;/<span class="kw">scope</span>&gt;<br>
+      &lt;/<span class="kw">dependency</span>&gt;
+    </div>
+
+    <br>
+    <table>
+      <thead><tr><th>Clase de Test</th><th>Casos principales</th><th>Qué verifica</th></tr></thead>
+      <tbody>
+        <tr><td><code>GenericStructureTest</code></td><td>add, get, remove, equals, order, List return</td><td>Estructuras genéricas funcionan con objetos, no solo int</td></tr>
+        <tr><td><code>GestorRutasTest</code></td><td>agregarTerminal, agregarRuta, rutaDuplicada, buscarRutas</td><td>Grafo genérico, DFS, no repetición</td></tr>
+        <tr><td><code>GestorFlotaTest</code></td><td>asignar, disponibilidad, list.size(), maxAsignaciones</td><td>GenericMultipleDictionary, GenericSimpleDictionary</td></tr>
+        <tr><td><code>GestorViajesTest</code></td><td>prioridadCorrecta, modificarPrioridad, reprogramar</td><td>GenericPriorityQueue ordena Viaje, reconstrucción ok</td></tr>
+        <tr><td><code>GestorConexionesTest</code></td><td>salidas, llegadas, moreConnected</td><td>Conteo correcto en grafo dirigido</td></tr>
+        <tr><td><code>SimuladorTest</code></td><td>cargaInicial, reportes, agregarDinamico</td><td>Integración completa todos los módulos</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:20px">Ejemplo con estructuras genéricas</h3>
+    <div class="mapping">
+      <span class="comment">// GestorViajesTest.java</span><br>
+      <span class="kw">class</span> GestorViajesTest {<br>
+      <br>
+      &nbsp;&nbsp;<span class="kw">private</span> GestorViajes gestor;<br>
+      <br>
+      &nbsp;&nbsp;@BeforeEach<br>
+      &nbsp;&nbsp;<span class="kw">void</span> setUp() {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;gestor = <span class="kw">new</span> GestorViajes();<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;gestor.agregarViaje(<span class="str">1</span>, <span class="str">0</span>, <span class="str">1</span>, <span class="str">0</span>, <span class="str">"2026-06-01"</span>, <span class="str">3</span>);<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;gestor.agregarViaje(<span class="str">2</span>, <span class="str">0</span>, <span class="str">2</span>, <span class="str">1</span>, <span class="str">"2026-06-02"</span>, <span class="str">1</span>);<br>
+      &nbsp;&nbsp;}<br>
+      <br>
+      &nbsp;&nbsp;@Test<br>
+      &nbsp;&nbsp;<span class="kw">void</span> procesarSiguiente_debeRetornarMayorPrioridad() {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;Viaje v = gestor.procesarSiguiente();<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;assertEquals(<span class="str">2</span>, v.getId());  <span class="comment">// prioridad 1 va primero</span><br>
+      &nbsp;&nbsp;}<br>
+      <br>
+      &nbsp;&nbsp;@Test<br>
+      &nbsp;&nbsp;<span class="kw">void</span> modificarPrioridad_reconstruyeCola() {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;gestor.modificarPrioridad(<span class="str">1</span>, <span class="str">0</span>);  <span class="comment">// pasa al frente</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;Viaje v = gestor.procesarSiguiente();<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;assertEquals(<span class="str">1</span>, v.getId());<br>
+      &nbsp;&nbsp;}<br>
+      }
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 1300, H = 980;
+  const BW = 182, HL = 28, LH = 16, PAD = 5, FS = 10, TFS = 11;
+
+  const CLR = {
+    entry:   '#fbbf24', facade:  '#6c8ef5', service: '#34d399',
+    model:   '#a78bfa', abstract:'#f472b6', sub:     '#fb923c',
+    generic: '#2dd4bf', bg:      '#0f1117', surface: '#161b27',
+    border:  '#2d3348', text:    '#e2e8f0', muted:   '#8892a4'
+  };
+
+  function e(tag, attr, txt) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attr || {})) el.setAttribute(k, v);
+    if (txt !== undefined) el.textContent = txt;
+    return el;
+  }
+
+  const svg = e('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: 'display:block' });
+  document.getElementById('uml-canvas').appendChild(svg);
+  svg.appendChild(e('rect', { width: W, height: H, fill: CLR.bg }));
+
+  const defs = e('defs');
+  function marker(id, color) {
+    const m = e('marker', { id, markerWidth: 12, markerHeight: 8, refX: 10, refY: 4, orient: 'auto' });
+    m.appendChild(e('polygon', { points: '0 0, 11 4, 0 8', fill: CLR.surface, stroke: color, 'stroke-width': 1.5 }));
+    defs.appendChild(m);
+  }
+  marker('mInh',  CLR.abstract);
+  marker('mAssoc', CLR.service);
+  marker('mDep',  CLR.facade);
+  marker('mGen',  CLR.generic);
+  marker('mGray', CLR.muted);
+  svg.appendChild(defs);
+
+  const boxes = {};
+
+  function box(id, x, y, label, stereo, ck, fields, methods) {
+    const c = CLR[ck];
+    const stereoH = stereo ? 14 : 0;
+    const fH = fields.length ? PAD + fields.length * LH + PAD : PAD * 2;
+    const mH = PAD + methods.length * LH + PAD;
+    const h = HL + stereoH + fH + 1 + mH;
+    boxes[id] = { x, y, w: BW, h };
+
+    const g = e('g', { transform: `translate(${x},${y})` });
+    g.appendChild(e('rect', { x:3, y:3, width:BW, height:h, rx:6, fill:'#000', opacity:0.35 }));
+    g.appendChild(e('rect', { width:BW, height:h, rx:6, fill:CLR.surface, stroke:c, 'stroke-width':1.5 }));
+    const hh = HL + stereoH;
+    g.appendChild(e('rect', { width:BW, height:hh, rx:6, fill:c+'28', stroke:'none' }));
+    g.appendChild(e('rect', { y:hh-7, width:BW, height:7, fill:c+'28', stroke:'none' }));
+    g.appendChild(e('line', { x1:0, y1:hh, x2:BW, y2:hh, stroke:c, 'stroke-width':1, opacity:0.4 }));
+
+    let ty = 0;
+    if (stereo) {
+      ty = 12;
+      g.appendChild(e('text', { x:BW/2, y:ty, 'text-anchor':'middle', fill:c, 'font-size':8.5, 'font-style':'italic', 'font-family':'sans-serif' }, `«${stereo}»`));
+    }
+    const nameEl = e('text', { x:BW/2, y:ty+HL-9, 'text-anchor':'middle', fill:c, 'font-size':TFS, 'font-weight':'bold', 'font-family':'sans-serif' }, label);
+    if (stereo === 'abstract') nameEl.setAttribute('font-style', 'italic');
+    g.appendChild(nameEl);
+
+    let cy = hh + PAD;
+    fields.forEach(f => { cy += LH-2; g.appendChild(e('text', { x:PAD+2, y:cy, fill:CLR.muted, 'font-size':FS, 'font-family':'monospace' }, f)); });
+
+    const sepY = hh + fH;
+    g.appendChild(e('line', { x1:0, y1:sepY, x2:BW, y2:sepY, stroke:CLR.border, 'stroke-width':1 }));
+
+    cy = sepY + PAD;
+    methods.forEach(m => {
+      cy += LH-2;
+      const isAbs = m.includes('{abs}');
+      const lbl = m.replace(' {abs}', '');
+      const t = e('text', { x:PAD+2, y:cy, fill:isAbs ? CLR.abstract : CLR.text, 'font-size':FS, 'font-family':'monospace' }, lbl);
+      if (isAbs) t.setAttribute('font-style','italic');
+      g.appendChild(t);
+    });
+    svg.appendChild(g);
+  }
+
+  const arrows = e('g');
+  svg.appendChild(arrows);
+
+  function port(id, side) {
+    const b = boxes[id]; if (!b) return null;
+    if (side==='r')  return [b.x+b.w,     b.y+b.h/2];
+    if (side==='l')  return [b.x,          b.y+b.h/2];
+    if (side==='t')  return [b.x+b.w/2,   b.y];
+    if (side==='b')  return [b.x+b.w/2,   b.y+b.h];
+    if (side==='tl') return [b.x+20,       b.y];
+    if (side==='tr') return [b.x+b.w-20,  b.y];
+    if (side==='bl') return [b.x+20,       b.y+b.h];
+    if (side==='br') return [b.x+b.w-20,  b.y+b.h];
+  }
+
+  function arrow(fromId, fs, toId, ts, mk, color, dash, label, ox, oy) {
+    const p1 = port(fromId, fs), p2 = port(toId, ts);
+    if (!p1 || !p2) return;
+    const [x1, y1] = [p1[0]+(ox||0), p1[1]];
+    const [x2, y2] = [p2[0], p2[1]+(oy||0)];
+    const mx = (x1+x2)/2, my = (y1+y2)/2;
+    let d;
+    if (Math.abs(x1-x2)<4) d = `M${x1},${y1} L${x2},${y2}`;
+    else if (fs==='b'&&ts==='t') d = `M${x1},${y1} L${x1},${my} L${x2},${my} L${x2},${y2}`;
+    else if (fs==='b'&&ts==='b') { const ky=Math.max(y1,y2)+28; d=`M${x1},${y1} L${x1},${ky} L${x2},${ky} L${x2},${y2}`; }
+    else if (fs==='r'&&ts==='l') d = `M${x1},${y1} L${mx},${y1} L${mx},${y2} L${x2},${y2}`;
+    else if (fs==='t'&&ts==='b') d = `M${x1},${y1} L${x1},${my} L${x2},${my} L${x2},${y2}`;
+    else d = `M${x1},${y1} L${x2},${y2}`;
+
+    const path = e('path', { d, fill:'none', stroke:color, 'stroke-width':1.5, 'marker-end':`url(#${mk})`, opacity:0.85 });
+    if (dash) path.setAttribute('stroke-dasharray', dash);
+    arrows.appendChild(path);
+
+    if (label) {
+      const lx=(x1+x2)/2, ly=(y1+y2)/2-5;
+      arrows.appendChild(e('rect', { x:lx-label.length*3, y:ly-10, width:label.length*6+4, height:12, rx:3, fill:CLR.bg, opacity:0.85 }));
+      arrows.appendChild(e('text', { x:lx, y:ly, 'text-anchor':'middle', fill:color, 'font-size':9, 'font-family':'sans-serif' }, label));
+    }
+  }
+
+  function inhTree(parentId, childIds, busY) {
+    const pp = port(parentId, 'b'), c = CLR.abstract;
+    arrows.appendChild(e('line', { x1:pp[0], y1:pp[1], x2:pp[0], y2:busY, stroke:c, 'stroke-width':1.5 }));
+    const xs = childIds.map(id => port(id,'t')[0]);
+    arrows.appendChild(e('line', { x1:Math.min(...xs), y1:busY, x2:Math.max(...xs), y2:busY, stroke:c, 'stroke-width':1.5 }));
+    childIds.forEach(id => {
+      const cp = port(id,'t');
+      arrows.appendChild(e('line', { x1:cp[0], y1:busY, x2:cp[0], y2:cp[1], stroke:c, 'stroke-width':1.5, 'marker-end':'url(#mInh)' }));
+    });
+  }
+
+  function fanOut(fromId, fs, toIds, ts, mk, color, dash, busY) {
+    const fp = port(fromId, fs);
+    arrows.appendChild(e('line', { x1:fp[0], y1:fp[1], x2:fp[0], y2:busY, stroke:color, 'stroke-width':1.5 }));
+    const xs = toIds.map(id => port(id,ts)[0]);
+    const minX = Math.min(...xs, fp[0]), maxX = Math.max(...xs, fp[0]);
+    arrows.appendChild(e('line', { x1:minX, y1:busY, x2:maxX, y2:busY, stroke:color, 'stroke-width':1.5 }));
+    toIds.forEach(id => {
+      const cp = port(id,ts);
+      const p = e('line', { x1:cp[0], y1:busY, x2:cp[0], y2:cp[1], stroke:color, 'stroke-width':1.5, 'marker-end':`url(#${mk})` });
+      if (dash) p.setAttribute('stroke-dasharray', dash);
+      arrows.appendChild(p);
+    });
+  }
+
+  // ── package label ────────────────────────────────────────────────────────────
+  function pkgLabel(x, y, w, h, label, color) {
+    svg.appendChild(e('rect', { x, y, width:w, height:h, rx:8, fill:'none', stroke:color, 'stroke-width':1, 'stroke-dasharray':'6,3', opacity:0.35 }));
+    svg.appendChild(e('text', { x:x+8, y:y+14, fill:color, 'font-size':9, 'font-family':'sans-serif', opacity:0.7 }, label));
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  CLASSES
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // Row 0 — entry & facade (y=20)
+  box('Main', 20, 20, 'Main', null, 'entry', [],
+    ['+ main(args: String[])']);
+
+  box('SistemaTransporte', 260, 20, 'SistemaTransporte', null, 'facade',
+    ['- gestorRutas: GestorRutas', '- gestorFlota: GestorFlota', '- gestorViajes: GestorViajes'],
+    ['+ inicializar()', '+ getGestorRutas()', '+ getGestorFlota()', '+ getGestorViajes()']);
+
+  // Row 1 — modules (y=240)
+  box('GestorRutas', 20, 240, 'GestorRutas', null, 'service',
+    ['- grafo: GenericGraphADT<T>', '- terminales: Terminal[]'],
+    ['+ agregarTerminal(id,cod,desc)', '+ agregarRuta(o,d,dist)', '+ existeRuta(o,d): bool', '+ buscarRutas(o,d,max)', '+ getGrafo()']);
+
+  box('GestorFlota', 225, 240, 'GestorFlota', null, 'service',
+    ['- asig: GenericMultipleDict', '- disp: GenericSimpleDict', '- micros: Micro[]'],
+    ['+ agregarMicro(m)', '+ asignarMicro(mId,vId)', '+ isDisponible(id): bool', '+ microsConMasAsignaciones()']);
+
+  box('GestorViajes', 432, 240, 'GestorViajes', null, 'service',
+    ['- cola: GenericPriorityQ<Viaje>', '- viajes: Viaje[]'],
+    ['+ agregarViaje(...)', '+ procesarSiguiente(): Viaje', '+ modificarPrioridad(id,p)', '+ reprogramarViaje(id,f)']);
+
+  box('GestorConexiones', 638, 240, 'GestorConexiones', null, 'service',
+    ['- gestorRutas: GestorRutas'],
+    ['+ listarTerminales()', '+ contarSalidas(id): int', '+ terminalMasSalidas()', '+ terminalMasConexiones()']);
+
+  box('Simulador', 844, 240, 'Simulador', null, 'service',
+    ['- gestorRutas: GestorRutas', '- gestorFlota: GestorFlota', '- gestorViajes: GestorViajes'],
+    ['+ reporteUtilizacion()', '+ reporteRutasUsadas()', '+ agregarNuevoViaje(v)', '+ agregarNuevoMicro(m)']);
+
+  // Row 2 — domain models left (y=490) + generic ADTs right
+  box('Terminal', 20, 490, 'Terminal', null, 'model',
+    ['- id: int', '- codigo: String', '- descripcion: String'],
+    ['+ getId(): int', '+ getCodigo(): String', '+ equals(obj): bool', '+ getTerminalString()']);
+
+  box('Micro', 225, 490, 'Micro', 'abstract', 'abstract',
+    ['- id: int', '- patente: String', '- disponible: boolean'],
+    ['+ getTipo(): String {abs}', '+ getId(): int', '+ isDisponible(): boolean', '+ equals(obj): bool']);
+
+  box('Viaje', 432, 490, 'Viaje', null, 'model',
+    ['- id: int', '- origenId: int', '- destinoId: int', '- prioridad: int', '- fecha: String'],
+    ['+ getPrioridad(): int', '+ setPrioridad(int)', '+ setFecha(String)', '+ ViajeEnString()']);
+
+  box('GenericGraphADT', 680, 490, 'GenericGraphADT<T>', 'interface', 'generic', [],
+    ['+ addVertex(T)', '+ addEdge(T,T,int)', '+ existsEdge(T,T): bool', '+ edgeWeight(T,T): int', '+ getVertexs(): GenericSetADT<T>']);
+
+  box('GenericPriorityQueueADT', 900, 490, 'GenericPriorityQueueADT<T>', 'interface', 'generic', [],
+    ['+ add(T, int priority)', '+ getElement(): T', '+ getPriority(): int', '+ remove()', '+ isEmpty(): bool']);
+
+  // Row 3 — subclasses left + generic dicts right (y=760)
+  box('MicroEjecutivo', 90, 760, 'MicroEjecutivo', null, 'sub', [], ['+ getTipo(): String']);
+  box('MicroSemiCama',  295, 760, 'MicroSemiCama',  null, 'sub', [], ['+ getTipo(): String']);
+  box('MicroCama',      500, 760, 'MicroCama',       null, 'sub', [], ['+ getTipo(): String']);
+
+  box('GenericSimpleDictADT', 680, 760, 'GenericSimpleDictADT<K,V>', 'interface', 'generic', [],
+    ['+ add(K, V)', '+ get(K): V', '+ remove(K)', '+ getKeys(): GenericSetADT<K>', '+ isEmpty(): bool']);
+
+  box('GenericMultipleDictADT', 900, 760, 'GenericMultipleDictADT<K,V>', 'interface', 'generic', [],
+    ['+ add(K, V)', '+ get(K): List<V>', '+ remove(K)', '+ remove(K,V)', '+ getKeys(): GenericSetADT<K>']);
+
+  // ── package boundaries ────────────────────────────────────────────────────
+  pkgLabel(660, 470, 450, 340, 'structure.generic', CLR.generic);
+  pkgLabel(5,   470, 620, 260, 'ResolucionMicros.ClasesBase', CLR.model);
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  ARROWS
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // Main → SistemaTransporte
+  arrow('Main', 'r', 'SistemaTransporte', 'l', 'mDep', CLR.facade, '6,3', 'crea');
+
+  // SistemaTransporte → modules (fan-out)
+  fanOut('SistemaTransporte', 'b', ['GestorRutas','GestorFlota','GestorViajes','GestorConexiones','Simulador'], 't', 'mAssoc', CLR.service, null, 220);
+
+  // Modules → domain models (straight vertical)
+  arrow('GestorRutas',  'b', 'Terminal', 't', 'mAssoc', CLR.service, null, 'Terminal[]');
+  arrow('GestorFlota',  'b', 'Micro',    't', 'mAssoc', CLR.service, null, 'Micro[]');
+  arrow('GestorViajes', 'b', 'Viaje',    't', 'mAssoc', CLR.service, null, 'Viaje[]');
+
+  // GestorConexiones → GestorRutas (same row, dependency, b→b routing)
+  arrow('GestorConexiones', 'b', 'GestorRutas', 'b', 'mDep', CLR.facade, '6,3', 'usa grafo');
+
+  // Modules → generic ADTs (dependency, b→t)
+  arrow('GestorRutas',  'b', 'GenericGraphADT',       't', 'mGen', CLR.generic, '4,2', '<Terminal>');
+  arrow('GestorViajes', 'b', 'GenericPriorityQueueADT','t', 'mGen', CLR.generic, '4,2', '<Viaje>');
+  arrow('GestorFlota',  'b', 'GenericSimpleDictADT',  't', 'mGen', CLR.generic, '4,2', '<Int,Bool>');
+  arrow('GestorFlota',  'b', 'GenericMultipleDictADT','t', 'mGen', CLR.generic, '4,2', '<Int,Int>');
+
+  // Inheritance tree: Micro → subclasses
+  inhTree('Micro', ['MicroEjecutivo','MicroSemiCama','MicroCama'], 730);
+
+  // ── legend ────────────────────────────────────────────────────────────────
+  const LGX = 15, LGY = H - 55;
+  const legend = [
+    { c: CLR.abstract, dash: null,  label: '──▷  herencia (extends)' },
+    { c: CLR.service,  dash: null,  label: '──▷  asociación (tiene-a)' },
+    { c: CLR.facade,   dash: '6,3', label: '- -▷  dependencia (usa)' },
+    { c: CLR.generic,  dash: '4,2', label: '·· ▷  usa estructura genérica' },
+  ];
+  legend.forEach((l, i) => {
+    const lx = LGX + i * 270, ly = LGY;
+    const ln = e('line', { x1:lx, y1:ly, x2:lx+30, y2:ly, stroke:l.c, 'stroke-width':1.5 });
+    if (l.dash) ln.setAttribute('stroke-dasharray', l.dash);
+    svg.appendChild(ln);
+    svg.appendChild(e('text', { x:lx+35, y:ly+4, fill:CLR.muted, 'font-size':10, 'font-family':'sans-serif' }, l.label));
+  });
+
+})();
+
+// ── roadmap controls ──────────────────────────────────────────────────────────
+function togglePhase(id) {
+  document.getElementById('body-' + id).classList.toggle('open');
+}
+
+function saveProgress() {
+  const state = {};
+  document.querySelectorAll('input[type=checkbox]').forEach(cb => { state[cb.id] = cb.checked; });
+  localStorage.setItem('tp1-progress-v2', JSON.stringify(state));
+  updateLabels();
+  updateProgress();
+}
+
+function loadProgress() {
+  const saved = localStorage.getItem('tp1-progress-v2');
+  if (!saved) return;
+  const state = JSON.parse(saved);
+  Object.entries(state).forEach(([id, checked]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = checked;
+  });
+  updateLabels();
+  updateProgress();
+}
+
+function updateLabels() {
+  document.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    const label = document.querySelector('label[for="' + cb.id + '"]');
+    if (label) label.classList.toggle('done', cb.checked);
+  });
+}
+
+function updateProgress() {
+  ['ph1','ph2','ph3','ph4','ph5','ph6','ph7','ph8','ph9'].forEach(ph => {
+    const body = document.getElementById('body-' + ph);
+    if (!body) return;
+    const all  = body.querySelectorAll('input[type=checkbox]');
+    const done = body.querySelectorAll('input[type=checkbox]:checked');
+    const el   = document.getElementById('prog-' + ph);
+    if (el) {
+      el.textContent = done.length + '/' + all.length;
+      el.style.color = done.length === all.length ? '#34d399' : '#8892a4';
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadProgress();
+  document.getElementById('body-ph1').classList.add('open');
+});
+</script>
+
+</body>
+</html>
