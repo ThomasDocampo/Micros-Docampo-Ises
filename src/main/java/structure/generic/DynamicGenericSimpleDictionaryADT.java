@@ -1,61 +1,61 @@
 package structure.generic;
 
 import exception.EmptyStructureException;
+import structure.genericNodes.GenericDictionaryNode;
 
 public class DynamicGenericSimpleDictionaryADT<K, V> implements GenericSimpleDictionaryADT<K, V> {
 
-    private static class Node<K, V> {
-        K key;
-        V value;
-        Node<K, V> next;
-        Node(K key, V value, Node<K, V> next) {
-            this.key = key;
-            this.value = value;
-            this.next = next;
-        }
-    }
-
-    private Node<K, V> first;
+    private GenericDictionaryNode<K, V> first;
 
     @Override
     public void add(K key, V value) {
-        Node<K, V> aux = first;
+        if (this.first == null) {
+            this.first = new GenericDictionaryNode<>(key, value, null);
+            return;
+        }
+
+        GenericDictionaryNode<K, V> aux = this.first;
         while (aux != null) {
-            if (aux.key.equals(key)) {
-                aux.value = value;
+            if (aux.getKey().equals(key)) {
+                aux.setValue(value);
                 return;
             }
-            aux = aux.next;
+            if (aux.getNext() == null) break;
+            aux = aux.getNext();
         }
-        first = new Node<>(key, value, first);
+
+        aux.setNext(new GenericDictionaryNode<>(key, value, null));
     }
 
     @Override
     public void remove(K key) {
-        if (isEmpty()) return;
-        if (first.key.equals(key)) {
-            first = first.next;
+        if (this.first == null) return;
+
+        if (this.first.getKey().equals(key)) {
+            this.first = this.first.getNext();
             return;
         }
-        Node<K, V> prev = first;
-        Node<K, V> current = first.next;
+
+        GenericDictionaryNode<K, V> prev = this.first;
+        GenericDictionaryNode<K, V> current = this.first.getNext();
         while (current != null) {
-            if (current.key.equals(key)) {
-                prev.next = current.next;
+            if (current.getKey().equals(key)) {
+                prev.setNext(current.getNext());
                 return;
             }
             prev = current;
-            current = current.next;
+            current = current.getNext();
         }
     }
 
     @Override
     public V get(K key) {
-        if (isEmpty()) throw new EmptyStructureException("Diccionario vacío");
-        Node<K, V> aux = first;
+        if (this.isEmpty()) throw new EmptyStructureException("No se puede obtener un valor de un diccionario vacío");
+
+        GenericDictionaryNode<K, V> aux = this.first;
         while (aux != null) {
-            if (aux.key.equals(key)) return aux.value;
-            aux = aux.next;
+            if (aux.getKey().equals(key)) return aux.getValue();
+            aux = aux.getNext();
         }
         return null;
     }
@@ -63,16 +63,16 @@ public class DynamicGenericSimpleDictionaryADT<K, V> implements GenericSimpleDic
     @Override
     public GenericSetADT<K> getKeys() {
         GenericSetADT<K> keys = new DynamicGenericSetADT<>();
-        Node<K, V> aux = first;
+        GenericDictionaryNode<K, V> aux = this.first;
         while (aux != null) {
-            keys.add(aux.key);
-            aux = aux.next;
+            keys.add(aux.getKey());
+            aux = aux.getNext();
         }
         return keys;
     }
 
     @Override
     public boolean isEmpty() {
-        return first == null;
+        return this.first == null;
     }
 }

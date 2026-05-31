@@ -1,20 +1,12 @@
 package structure.generic;
 
 import exception.EmptyStructureException;
+import structure.genericNodes.GenericNode;
 import java.util.Random;
 
 public class DynamicGenericSetADT<T> implements GenericSetADT<T> {
 
-    private static class Node<T> {
-        T value;
-        Node<T> next;
-        Node(T value, Node<T> next) {
-            this.value = value;
-            this.next = next;
-        }
-    }
-
-    private Node<T> first;
+    private GenericNode<T> first;
     private int count;
     private final Random random;
 
@@ -24,55 +16,57 @@ public class DynamicGenericSetADT<T> implements GenericSetADT<T> {
 
     @Override
     public boolean exist(T value) {
-        Node<T> aux = first;
+        GenericNode<T> aux = this.first;
         while (aux != null) {
-            if (aux.value.equals(value)) return true;
-            aux = aux.next;
+            if (aux.getValue().equals(value)) return true;
+            aux = aux.getNext();
         }
         return false;
     }
 
     @Override
     public void add(T value) {
-        if (exist(value)) return;
-        first = new Node<>(value, first);
-        count++;
+        if (this.exist(value)) return;
+        this.first = new GenericNode<>(value, this.first);
+        this.count++;
     }
 
     @Override
     public void remove(T value) {
-        if (isEmpty()) return;
-        if (first.value.equals(value)) {
-            first = first.next;
-            count--;
+        if (this.first == null) return;
+
+        if (this.first.getValue().equals(value)) {
+            this.first = this.first.getNext();
+            this.count--;
             return;
         }
-        Node<T> prev = first;
-        Node<T> current = first.next;
+
+        GenericNode<T> prev = this.first;
+        GenericNode<T> current = this.first.getNext();
         while (current != null) {
-            if (current.value.equals(value)) {
-                prev.next = current.next;
-                count--;
+            if (current.getValue().equals(value)) {
+                prev.setNext(current.getNext());
+                this.count--;
                 return;
             }
             prev = current;
-            current = current.next;
+            current = current.getNext();
         }
     }
 
     @Override
     public T choose() {
-        if (isEmpty()) throw new EmptyStructureException("El conjunto está vacío");
-        int index = random.nextInt(count);
-        Node<T> aux = first;
+        if (this.isEmpty()) throw new EmptyStructureException("No se puede elegir un elemento de un conjunto vacío");
+        int index = this.random.nextInt(this.count);
+        GenericNode<T> aux = this.first;
         for (int i = 0; i < index; i++) {
-            aux = aux.next;
+            aux = aux.getNext();
         }
-        return aux.value;
+        return aux.getValue();
     }
 
     @Override
     public boolean isEmpty() {
-        return first == null;
+        return this.first == null;
     }
 }
